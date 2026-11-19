@@ -13,7 +13,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from handouter_zhiyun_collector import direct, protocol, collector
+from coursecompiler_zhiyun_collector import direct, protocol, collector
 from package_assertions import inspect
 
 
@@ -98,6 +98,28 @@ class DirectTests(unittest.TestCase):
         self.assertEqual(list(self.root.glob("**/source.zip")), [])
         return Response(url, PNG if host == "slides.example.test" else MP4,
                         "image/png" if host == "slides.example.test" else "video/mp4")
+
+    def test_state_directory_fresh_legacy_and_coexisting(self):
+        base = self.root / "Library" / "Application Support"
+        current = base / "CourseCompiler" / "plugins" / "zhiyun" / "v2"
+        legacy = base / "Handouter" / "plugins" / "zhiyun" / "v2"
+        with patch.object(direct.sys, "platform", "darwin"), \
+             patch.object(direct.Path, "home", return_value=self.root), \
+             patch.object(direct, "_vault") as vault:
+            vault.return_value = object()
+            fresh = direct.State()
+            self.assertEqual(fresh.root, current)
+            self.assertFalse(legacy.exists())
+            current.rmdir()
+            legacy.mkdir(parents=True)
+            old = direct.State()
+            self.assertEqual(old.root, legacy)
+            self.assertFalse(current.exists())
+            current.mkdir(parents=True)
+            both = direct.State()
+            self.assertEqual(both.root, current)
+            self.assertTrue(legacy.is_dir())
+            self.assertEqual(vault.call_count, 3)
 
     def test_plan_only_reveals_domains_and_does_not_download(self):
         with patch.object(direct, "_media_request") as download:

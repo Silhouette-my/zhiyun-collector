@@ -64,7 +64,11 @@ class State:
             base = Path.home() / "Library" / "Application Support"
         else:
             raise DirectError("UNSUPPORTED_PLATFORM")
-        self.root = base / "Handouter" / "plugins" / "zhiyun" / "v2"
+        current = base / "CourseCompiler" / "plugins" / "zhiyun" / "v2"
+        legacy = base / "Handouter" / "plugins" / "zhiyun" / "v2"
+        # New installations use the new name. An existing old state stays in
+        # place; if both exist, the explicitly established new state wins.
+        self.root = legacy if not current.exists() and legacy.exists() else current
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.vault = _vault()
 
@@ -106,7 +110,7 @@ def _api(host, path, token, params=None):
         context=ssl.create_default_context(cafile=certifi.where()))
     try:
         connection.request("GET", target, headers={"Authorization": "Bearer " + token,
-                           "Accept": "application/json", "User-Agent": "Handouter-collector/2"})
+                           "Accept": "application/json", "User-Agent": "CourseCompiler-collector/2"})
         response = connection.getresponse()
         if response.status == 401:
             raise DirectError("AUTH_REQUIRED")

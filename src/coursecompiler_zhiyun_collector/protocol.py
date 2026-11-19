@@ -11,7 +11,7 @@ import sys
 from . import __version__
 from .collector import CollectorError, convert, inspect_export
 
-TOOL_ID = "handouter-zhiyun-collector"
+TOOL_ID = "coursecompiler-zhiyun-collector"
 PROTOCOL_VERSION = 1
 CAPABILITIES = ["inspect", "convert"]
 MAX_REQUEST_BYTES = 64 * 1024

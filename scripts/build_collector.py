@@ -14,11 +14,11 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.3.0.dev2"
+VERSION = "0.3.0.dev3"
 CERTIFI_VERSION = "2026.7.22"
 PYWEBVIEW_VERSION = "6.1"
 KEYRING_VERSION = "25.6.0"
-PACKAGE = "handouter_zhiyun_collector"
+PACKAGE = "coursecompiler_zhiyun_collector"
 ALLOW = ("__init__.py", "__main__.py", "collector.py", "protocol.py", "direct.py", "THIRD_PARTY_NOTICES.txt")
 
 
@@ -35,7 +35,7 @@ def collect(root: Path = ROOT) -> dict[str, bytes]:
         raise ValueError("Missing reviewed browser collector script")
     files[f"{PACKAGE}/zhiyun_exporter.user.js"] = userscript.read_bytes()
     for path, data in files.items():
-        if b"handouter_server" in data or b"zhiyun-lecture-notes" in data:
+        if (b"handouter_server" in data or b"coursecompiler_server" in data) or b"zhiyun-lecture-notes" in data:
             raise ValueError(f"Private runtime or rules in collector: {path}")
     return files
 
@@ -44,13 +44,13 @@ def build(output: Path, *, root: Path = ROOT) -> Path:
     files = collect(root)
     files[f"{PACKAGE}/LICENSE"] = (root / "LICENSE").read_bytes()
     info = f"{PACKAGE}-{VERSION}.dist-info"
-    files[f"{info}/METADATA"] = ("Metadata-Version: 2.1\nName: handouter-zhiyun-collector\nVersion: " + VERSION +
+    files[f"{info}/METADATA"] = ("Metadata-Version: 2.1\nName: coursecompiler-zhiyun-collector\nVersion: " + VERSION +
                                    "\nSummary: Standalone authorized Zhiyun asset collector\nLicense: LicenseRef-Proprietary\nRequires-Python: >=3.11,<4\n"
                                    f"Requires-Dist: certifi=={CERTIFI_VERSION}\n"
                                    f"Requires-Dist: pywebview=={PYWEBVIEW_VERSION}\n"
                                    f"Requires-Dist: keyring=={KEYRING_VERSION}\n").encode()
-    files[f"{info}/WHEEL"] = b"Wheel-Version: 1.0\nGenerator: handouter-collector-builder\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
-    files[f"{info}/entry_points.txt"] = b"[console_scripts]\nhandouter-zhiyun-collector = handouter_zhiyun_collector.__main__:main\n"
+    files[f"{info}/WHEEL"] = b"Wheel-Version: 1.0\nGenerator: coursecompiler-collector-builder\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
+    files[f"{info}/entry_points.txt"] = b"[console_scripts]\ncoursecompiler-zhiyun-collector = coursecompiler_zhiyun_collector.__main__:main\n"
     files[f"{info}/collector-manifest.json"] = (json.dumps({"kind": "independent-collector",
         "files": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(files.items())}},
         sort_keys=True, indent=2) + "\n").encode()

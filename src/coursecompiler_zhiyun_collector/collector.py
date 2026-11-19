@@ -281,7 +281,7 @@ def _media_request(url: str, allowed_host: str, development_loopback: bool):
         (pinned_ip, port), timeout, source_address)
     target = urllib.parse.urlunsplit(("", "", parts.path or "/", parts.query, ""))
     try:
-        connection.request("GET", target, headers={"Accept-Encoding": "identity", "User-Agent": "Handouter-collector/1"})
+        connection.request("GET", target, headers={"Accept-Encoding": "identity", "User-Agent": "CourseCompiler-collector/1"})
         response = connection.getresponse()
         if response.status != 200:
             response.close()
@@ -467,7 +467,7 @@ def _convert_stream(source_stream, target: Path, *, allowed_media_host: str,
                            "start_ms": start, "end_ms": None})
         if expected_source_sha256 and _sha256_stream(source_stream) != expected_source_sha256:
             raise CollectorError("浏览器资产包在预检后已更改")
-    with tempfile.TemporaryDirectory(prefix=".handouter-collector-", dir=target.parent) as temporary:
+    with tempfile.TemporaryDirectory(prefix=".coursecompiler-collector-", dir=target.parent) as temporary:
         temporary_root = Path(temporary)
         if progress:
             progress("downloading")
@@ -492,7 +492,7 @@ def _convert_stream(source_stream, target: Path, *, allowed_media_host: str,
             return info
 
         with zipfile.ZipFile(staged_zip, "x", compression=zipfile.ZIP_STORED) as output:
-            output.writestr(member("handouter-input.json"), json.dumps(manifest, ensure_ascii=False))
+            output.writestr(member("coursecompiler-input.json"), json.dumps(manifest, ensure_ascii=False))
             output.write(media, media_name)
             if images:
                 output.writestr(member("slides/slides_meta.json"), json.dumps(events, ensure_ascii=False))

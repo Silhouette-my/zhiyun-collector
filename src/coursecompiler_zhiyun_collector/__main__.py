@@ -30,7 +30,7 @@ def main(argv=None):
                 if not output.parent.is_dir() or output.is_symlink():
                     raise CollectorError("Invalid script destination")
                 with output.open("xb") as stream:
-                    stream.write(files("handouter_zhiyun_collector").joinpath("zhiyun_exporter.user.js").read_bytes())
+                    stream.write(files("coursecompiler_zhiyun_collector").joinpath("zhiyun_exporter.user.js").read_bytes())
                 result = {"output_path": str(output)}
         except (CollectorError, OSError, ValueError):
             parser.exit(1, "Operation failed; existing files unchanged. Check input and output paths.\n")
