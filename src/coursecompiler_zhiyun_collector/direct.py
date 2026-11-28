@@ -6,7 +6,7 @@ zju-learning-assistant; see THIRD_PARTY_NOTICES.txt in this distribution.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 import hashlib
 import http.client
 import json
@@ -84,6 +84,21 @@ class State:
     def logout(self):
         if self.vault.get_password(SERVICE, "session"):
             self.vault.delete_password(SERVICE, "session")
+        if self.vault.get_password(SERVICE, "lms_session"):
+            self.vault.delete_password(SERVICE, "lms_session")
+
+    def lms_session(self):
+        value = self.vault.get_password(SERVICE, "lms_session")
+        return json.loads(value) if value else None
+
+    def set_lms_cookies(self, cookies):
+        value = {"cookies": cookies, "id": secrets.token_hex(16)}
+        self.vault.set_password(SERVICE, "lms_session", json.dumps(value))
+        return value
+
+    def clear_lms_session(self):
+        if self.vault.get_password(SERVICE, "lms_session"):
+            self.vault.delete_password(SERVICE, "lms_session")
 
     def put(self, kind, data):
         identifier = secrets.token_hex(24)
@@ -124,7 +139,7 @@ def _api(host, path, token, params=None):
         result = json.loads(raw)
         if not isinstance(result, dict):
             raise DirectError("API_RESPONSE_INVALID")
-        if result.get("code") not in {None, 0}:
+        if result.get("code") not in {None, 0, 200, 1000, "0", "200", "1000"}:
             raise DirectError("RESOURCE_UNAVAILABLE")
         return result
     finally:
@@ -142,7 +157,21 @@ def _token(cookies):
     return None
 
 
-def login(state):
+def _lms_cookies(cookies):
+    found = {}
+    for cookie in cookies:
+        for name, morsel in cookie.items():
+            domain = morsel["domain"].lstrip(".")
+            if domain not in {"courses.zju.edu.cn", "zju.edu.cn"}:
+                continue
+            if morsel.value:
+                found[name] = morsel.value
+    return found
+
+
+def login(state, *, scope="all"):
+    if scope not in {"all", "zhiyun", "lms"}:
+        raise DirectError("AUTH_FAILED")
     # Native WebViews keep passwords out of Python and all protocol frames.
     # An ephemeral profile prevents a second, unencrypted session cache.
     import webview
@@ -150,9 +179,13 @@ def login(state):
     result = []
     errors = []
     done = threading.Event()
-    window = webview.create_window("智云课堂 · 登录", "https://tgmedia.cmc.zju.edu.cn/index.php?"
-        "r=auth/login&auType=cmc&tenant_code=112&forward=https%3A%2F%2Fclassroom.zju.edu.cn%2F",
-        width=1000, height=760)
+    start_url = (
+        "https://courses.zju.edu.cn/user/courses"
+        if scope == "lms"
+        else "https://tgmedia.cmc.zju.edu.cn/index.php?"
+        "r=auth/login&auType=cmc&tenant_code=112&forward=https%3A%2F%2Fclassroom.zju.edu.cn%2F"
+    )
+    window = webview.create_window("智云课堂 / 学在浙大 · 登录", start_url, width=1000, height=760)
 
     def monitor():
         try:
@@ -161,6 +194,18 @@ def login(state):
             if window.gui.renderer != expected:
                 raise DirectError("LOGIN_ENGINE_UNAVAILABLE")
             deadline = time.monotonic() + 300
+            if scope == "lms":
+                from .lms import verify_lms_cookies
+                while not done.wait(1) and time.monotonic() < deadline:
+                    url = window.get_current_url()
+                    if url and urlsplit(url).hostname == "courses.zju.edu.cn":
+                        found = _lms_cookies(window.get_cookies())
+                        if found and verify_lms_cookies(found):
+                            state.set_lms_cookies(found)
+                            result.append("lms")
+                            window.destroy()
+                            return
+                return
             while not done.wait(1) and time.monotonic() < deadline:
                 url = window.get_current_url()
                 if url and urlsplit(url).hostname == CLASSROOM:
@@ -168,7 +213,22 @@ def login(state):
                     if token:
                         _api(CLASSROOM, "/userapi/v1/infosimple", token)["params"]
                         state.set_session(token)
-                        result.append(True)
+                        result.append("zhiyun")
+                        if scope == "all" and hasattr(window, "load_url") and hasattr(state, "set_lms_cookies"):
+                            from .lms import verify_lms_cookies
+                            try:
+                                window.load_url("https://courses.zju.edu.cn/user/courses")
+                                lms_deadline = min(deadline, time.monotonic() + 20)
+                                while not done.wait(1) and time.monotonic() < lms_deadline:
+                                    lms_url = window.get_current_url()
+                                    if lms_url and urlsplit(lms_url).hostname == "courses.zju.edu.cn":
+                                        found = _lms_cookies(window.get_cookies())
+                                        if found and verify_lms_cookies(found):
+                                            state.set_lms_cookies(found)
+                                            result.append("lms")
+                                            break
+                            except Exception:
+                                pass
                         window.destroy()
                         return
         except Exception:
@@ -221,11 +281,98 @@ class Adapter:
         self.state.logout()
         return {"type": "auth", "status": "signed_out"}
 
+    def schedule(self, *, day=None, days=7, query=""):
+        session = self._session()
+        if day is not None:
+            if not isinstance(day, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+                raise DirectError("INVALID_RESOURCE")
+            try:
+                end_day = date.fromisoformat(day)
+            except ValueError as exc:
+                raise DirectError("INVALID_RESOURCE") from exc
+        else:
+            end_day = date.today()
+        if not isinstance(days, int) or not 1 <= days <= 31:
+            raise DirectError("INVALID_RESOURCE")
+        needle = (query or "").strip().casefold()
+        queried_days = [(end_day - timedelta(days=offset)).isoformat() for offset in range(days)]
+        items = []
+        seen_subs = set()
+        for day_iso in queried_days:
+            data = _api(CLASSROOM, "/courseapi/v2/course-live/get-my-course-day",
+                        session["token"], {"day": day_iso})
+            raw_list = data.get("list")
+            entries = list(raw_list.values()) if isinstance(raw_list, dict) else (raw_list or [])
+            if not isinstance(entries, list):
+                raise DirectError("API_RESPONSE_INVALID")
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+                for row in entry.get("course") or []:
+                    if not isinstance(row, dict):
+                        continue
+                    course_id = int(row["id"])
+                    sub_id = int(row["sub_id"])
+                    if (course_id, sub_id) in seen_subs:
+                        continue
+                    seen_subs.add((course_id, sub_id))
+                    course_title = _safe_title(row.get("title"))
+                    sub_title = _safe_title(row.get("sub_title") or course_title)
+                    lecturer = _safe_title(row.get("realname")) if row.get("realname") else ""
+                    if needle and needle not in f"{course_title} {sub_title} {lecturer}".casefold():
+                        continue
+                    resource = {
+                        "course_id": course_id,
+                        "sub_id": sub_id,
+                        "title": sub_title,
+                        "course_title": course_title,
+                        "lecture_date": day_iso,
+                        "session": session["id"],
+                    }
+                    items.append({
+                        "id": self.state.put("resource", resource),
+                        "course_title": course_title,
+                        "title": sub_title,
+                        "lecturer": lecturer,
+                        "lecture_date": day_iso,
+                        "kind": "resource",
+                    })
+                    if len(items) >= MAX_ITEMS:
+                        raise DirectError("CATALOG_TOO_LARGE")
+        return {"type": "schedule", "days": queried_days, "items": items}
+
     def catalog(self, parent_id, cursor, query):
         session = self._session()
         if parent_id is None:
             if cursor is not None and (not isinstance(cursor, str) or not re.fullmatch(r"[1-9][0-9]{0,3}", cursor)):
                 raise DirectError("INVALID_RESOURCE")
+            # Support schedule queries through the standard v2 catalog method
+            # without altering the v2 wire schema: "@recent:7" or "@date:YYYY-MM-DD"
+            # with optional space-separated filter text.
+            stripped = query.strip()
+            if stripped.startswith(("@recent:", "@date:")):
+                head, _, tail = stripped.partition(" ")
+                if head.startswith("@recent:"):
+                    raw_days = head[len("@recent:"):]
+                    if not raw_days.isdigit():
+                        raise DirectError("INVALID_RESOURCE")
+                    scheduled = self.schedule(days=int(raw_days), query=tail)["items"]
+                else:
+                    scheduled = self.schedule(day=head[len("@date:"):], days=1, query=tail)["items"]
+                offset = int(cursor or "1") - 1
+                page_items = []
+                for entry in scheduled[offset:offset + 50]:
+                    label = _safe_title(f"{entry['lecture_date']} · {entry['course_title']} · {entry['title']}")
+                    candidate = {"id": entry["id"], "title": label, "kind": "resource"}
+                    if len(json.dumps(page_items + [candidate], ensure_ascii=False).encode()) > 15 * 1024:
+                        break
+                    page_items.append(candidate)
+                next_offset = offset + len(page_items)
+                return {
+                    "type": "catalog",
+                    "items": page_items,
+                    "next_cursor": str(next_offset + 1) if next_offset < len(scheduled) else None,
+                }
             page = int(cursor or "1")
             info = self._info(session)
             data = _api(CLASSROOM, "/pptnote/v1/searchlist", session["token"], {
@@ -288,12 +435,30 @@ class Adapter:
         token = session["token"]
         params = {"course_id": resource["course_id"], "sub_id": resource["sub_id"]}
         data = _api(CLASSROOM, "/courseapi/v3/portal-home-setting/get-sub-info", token, params)["data"]
-        raw = data["content"]["save_playback"]["contents"]
+        content_obj = data.get("content")
+        if isinstance(content_obj, str):
+            content_obj = json.loads(content_obj) if content_obj.strip() else {}
+        if not isinstance(content_obj, dict):
+            raise DirectError("RESOURCE_UNAVAILABLE")
+        playback = content_obj.get("save_playback") or {}
+        raw = playback.get("contents")
+        if not isinstance(raw, str) or not raw:
+            playurl = data.get("playurl")
+            if isinstance(playurl, str) and playurl:
+                raw = playurl
+            elif isinstance(playurl, dict):
+                raw = next((v for v in playurl.values() if isinstance(v, str) and v), None)
+        if not isinstance(raw, str) or not raw:
+            raise DirectError("RESOURCE_UNAVAILABLE")
+        raw_parts = urlsplit(raw)
+        if raw_parts.scheme == "http" and raw_parts.hostname and raw_parts.hostname.endswith(".zju.edu.cn"):
+            raw = "https:" + raw[5:]
         _host(raw)
         info = self._info(session)
         timestamp = int(time.time())
         # Platform-defined request authentication, not a cryptographic integrity check.
-        content = urlsplit(raw).path + str(info["id"]) + str(info["tenant_id"]) + str(info["phone"])[::-1] + str(timestamp)
+        phone = str(info.get("phone") or info.get("verifyphone") or "")
+        content = urlsplit(raw).path + str(info["id"]) + str(info["tenant_id"]) + phone[::-1] + str(timestamp)
         signature = hashlib.md5(content.encode(), usedforsecurity=False).hexdigest()
         video = raw + ("&" if "?" in raw else "?") + urlencode({"t": f'{info["id"]}-{timestamp}-{signature}'})
         slides, seen = [], set()

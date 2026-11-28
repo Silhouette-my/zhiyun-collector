@@ -19,7 +19,7 @@ CERTIFI_VERSION = "2026.7.22"
 PYWEBVIEW_VERSION = "6.1"
 KEYRING_VERSION = "25.6.0"
 PACKAGE = "coursecompiler_zhiyun_collector"
-ALLOW = ("__init__.py", "__main__.py", "collector.py", "protocol.py", "direct.py", "THIRD_PARTY_NOTICES.txt")
+ALLOW = ("__init__.py", "__main__.py", "collector.py", "protocol.py", "direct.py", "lms.py", "THIRD_PARTY_NOTICES.txt")
 
 
 def collect(root: Path = ROOT) -> dict[str, bytes]:

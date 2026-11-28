@@ -14,7 +14,50 @@
 
 v1 用户也可以继续通过配套 [浏览器脚本](src/coursecompiler_zhiyun_collector/zhiyun_exporter.user.js) 导出 ZIP，再由插件预检和转换。脚本 ZIP 含私有下载地址，只在本机保存，禁止上传或提交到仓库。
 
-## 在 TUI／命令行中使用
+## 在 TUI／命令行／AI 助手中使用
+
+### 方式一：协议 v2 / 结构化 JSON CLI 直接采集（推荐，无需浏览器脚本）
+
+插件支持在不导出浏览器 ZIP 的前提下，直接通过独立登录窗口完成统一身份认证（一次 SSO 同时覆盖智云课堂与学在浙大），以 JSON 子命令供命令行或外部 AI 助手调用：
+
+```bash
+# 1. 检查或触发独立窗口登录（Token / Cookie 存系统钥匙串，不接触密码）
+coursecompiler-zhiyun-collector auth status
+coursecompiler-zhiyun-collector auth login --scope all
+
+# 2. 查智云课堂：按近 N 天/指定日期查课表，或按课名搜课 -> 查讲次
+coursecompiler-zhiyun-collector schedule --days 7 --query "操作系统"
+coursecompiler-zhiyun-collector schedule --date 2026-11-27
+coursecompiler-zhiyun-collector courses --query "操作系统"
+coursecompiler-zhiyun-collector lectures --course-id <opaque_course_id>
+
+# 3. 预检域名并下载打包成 CourseCompiler 标准资源 ZIP
+coursecompiler-zhiyun-collector plan --resource-id <opaque_lecture_id>
+coursecompiler-zhiyun-collector collect --plan-id <plan_id> --allowed-media-host <host> --output /absolute/new-standard.zip
+
+# 4. 可选：从学在浙大（courses.zju.edu.cn）查课并下载老师上传的原版 PDF/PPTX 课件
+coursecompiler-zhiyun-collector lms courses --query "操作系统"
+coursecompiler-zhiyun-collector lms files --course-id <opaque_lms_course_id> --kind slides
+coursecompiler-zhiyun-collector lms plan --file-id <opaque_file_id>
+coursecompiler-zhiyun-collector lms download --plan-id <lms_plan_id> --allowed-media-host <host> --output-dir /absolute/courseware-dir
+
+# 5. 将标准 ZIP 直接交给本地 CourseCompiler 处理
+course-compiler run --asset /absolute/new-standard.zip --agent manual
+```
+
+也可以在 CourseCompiler TUI 中以协议 2 注册该插件，通过宿主统一命令调用（同样支持 `--query "@recent:7 <关键词>"` 或 `--query "@date:YYYY-MM-DD <关键词>"`）：
+
+```bash
+course-compiler collector-configure --executable /absolute/coursecompiler-zhiyun-collector --sha256 <可信摘要> --tool-id coursecompiler-zhiyun-collector --protocol-version 2
+course-compiler collector-auth status
+course-compiler collector-catalog --query "@recent:7"
+course-compiler collector-plan <resource_id>
+course-compiler collector-collect --plan-id <plan_id> --allowed-media-host <host> --output /absolute/new-standard.zip
+```
+
+面向模型（Claude Code / Codex / Antigravity 等）的完整自然语言调度规则见 [skills/zhiyun-collector-cli/SKILL.md](skills/zhiyun-collector-cli/SKILL.md)。
+
+### 方式二：v1 浏览器导出 ZIP 转换（兼容旧流程）
 
 TUI 不再内置网站解析或浏览器脚本。安装匹配平台的独立插件后，先导出配套脚本并注册一次：
 

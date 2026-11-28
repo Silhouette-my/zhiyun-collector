@@ -65,6 +65,7 @@ def main():
             '"Third-party license notice missing from frozen plugin"; '
             'modules=archive.open_embedded_archive("PYZ.pyz").toc; '
             'required={"webview", "keyring", "coursecompiler_zhiyun_collector.direct", '
+            '"coursecompiler_zhiyun_collector.lms", '
             '"webview.platforms.winforms" if sys.platform=="win32" else "webview.platforms.cocoa", '
             '"keyring.backends.Windows" if sys.platform=="win32" else "keyring.backends.macOS"}; '
             'assert required.issubset(modules), "Native login or vault module missing from frozen plugin"', str(binary)],
