@@ -16,7 +16,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE = "handouter_zhiyun_collector"
+PACKAGE = "coursecompiler_zhiyun_collector"
 
 
 def _project_metadata(root: Path = ROOT) -> tuple[str, list[str]]:
@@ -29,7 +29,7 @@ def _project_metadata(root: Path = ROOT) -> tuple[str, list[str]]:
 
 VERSION, DEPENDENCIES = _project_metadata()
 CERTIFI_VERSION = next(item.split("==", 1)[1] for item in DEPENDENCIES if item.startswith("certifi=="))
-ALLOW = ("__init__.py", "__main__.py", "collector.py", "protocol.py", "direct.py", "THIRD_PARTY_NOTICES.txt")
+ALLOW = ("__init__.py", "__main__.py", "collector.py", "protocol.py", "direct.py", "lms.py", "THIRD_PARTY_NOTICES.txt")
 
 
 def collect(root: Path = ROOT) -> dict[str, bytes]:
@@ -45,7 +45,7 @@ def collect(root: Path = ROOT) -> dict[str, bytes]:
         raise ValueError("Missing reviewed browser collector script")
     files[f"{PACKAGE}/zhiyun_exporter.user.js"] = userscript.read_bytes()
     for path, data in files.items():
-        if b"handouter_server" in data or b"zhiyun-lecture-notes" in data:
+        if (b"handouter_server" in data or b"coursecompiler_server" in data) or b"zhiyun-lecture-notes" in data:
             raise ValueError(f"Private runtime or rules in collector: {path}")
     return files
 
@@ -54,11 +54,11 @@ def build(output: Path, *, root: Path = ROOT) -> Path:
     files = collect(root)
     files[f"{PACKAGE}/LICENSE"] = (root / "LICENSE").read_bytes()
     info = f"{PACKAGE}-{VERSION}.dist-info"
-    files[f"{info}/METADATA"] = ("Metadata-Version: 2.1\nName: handouter-zhiyun-collector\nVersion: " + VERSION +
+    files[f"{info}/METADATA"] = ("Metadata-Version: 2.1\nName: coursecompiler-zhiyun-collector\nVersion: " + VERSION +
                                    "\nSummary: Standalone authorized Zhiyun asset collector\nLicense: LicenseRef-Proprietary\nRequires-Python: >=3.11,<4\n"
                                    + "".join(f"Requires-Dist: {item}\n" for item in DEPENDENCIES)).encode()
-    files[f"{info}/WHEEL"] = b"Wheel-Version: 1.0\nGenerator: handouter-collector-builder\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
-    files[f"{info}/entry_points.txt"] = b"[console_scripts]\nhandouter-zhiyun-collector = handouter_zhiyun_collector.__main__:main\n"
+    files[f"{info}/WHEEL"] = b"Wheel-Version: 1.0\nGenerator: coursecompiler-collector-builder\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
+    files[f"{info}/entry_points.txt"] = b"[console_scripts]\ncoursecompiler-zhiyun-collector = coursecompiler_zhiyun_collector.__main__:main\n"
     files[f"{info}/collector-manifest.json"] = (json.dumps({"kind": "independent-collector",
         "files": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(files.items())}},
         sort_keys=True, indent=2) + "\n").encode()

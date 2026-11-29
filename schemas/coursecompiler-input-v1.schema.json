@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Handouter local material package v1",
+  "title": "CourseCompiler local material package v1",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version"],

@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "src/handouter_zhiyun_collector/zhiyun_exporter.user.js"
+SCRIPT = Path(__file__).resolve().parents[1] / "src/coursecompiler_zhiyun_collector/zhiyun_exporter.user.js"
 
 # Synthetic schedule: Tuesday 2026-09-15 08:00 and Thursday 2026-09-17 08:00, Asia/Shanghai.
 TUE_0800 = 1789430400

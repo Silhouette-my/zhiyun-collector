@@ -8,8 +8,8 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from handouter_zhiyun_collector.collector import CollectorError, convert
-from handouter_zhiyun_collector import collector as collector_module
+from coursecompiler_zhiyun_collector.collector import CollectorError, convert
+from coursecompiler_zhiyun_collector import collector as collector_module
 from package_assertions import inspect
 
 
@@ -50,7 +50,7 @@ class CollectorTests(unittest.TestCase):
             result = convert(source, target, allowed_media_host="127.0.0.1", development_loopback=True)
         self.assertEqual(result["slide_images"], 1)
         with zipfile.ZipFile(target) as archive:
-            self.assertEqual(set(archive.namelist()), {"handouter-input.json", "media/lecture.mp4",
+            self.assertEqual(set(archive.namelist()), {"coursecompiler-input.json", "media/lecture.mp4",
                 "slides/slides_meta.json", "slides/images/slide_0001.jpg"})
             self.assertNotIn(b"SYNTHETIC_SECRET", target.read_bytes())
         asset = inspect(target)
@@ -73,7 +73,7 @@ class CollectorTests(unittest.TestCase):
         with patch.object(collector_module, "_media_request", return_value=_Response(b"\x00\x00\x00\x10ftypisom" + b"0" * 40)):
             convert(archive, target, allowed_media_host="127.0.0.1", development_loopback=True)
         with zipfile.ZipFile(target) as standard:
-            manifest = json.loads(standard.read("handouter-input.json"))
+            manifest = json.loads(standard.read("coursecompiler-input.json"))
         # The standard package keeps its closed lecture schema; week/period stay in the browser export only.
         self.assertEqual(manifest["lecture"], {"course_title": "合成课", "lecture_date": "2026-09-24"})
 
@@ -97,9 +97,9 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(inspect(target).slide_images, 0)
         with zipfile.ZipFile(target) as output:
             self.assertNotIn("slides/slides_meta.json", output.namelist())
-            manifest = json.loads(output.read("handouter-input.json"))
+            manifest = json.loads(output.read("coursecompiler-input.json"))
         self.assertIsNone(manifest["lecture"]["lecture_date"])
-        schema = json.loads((Path(__file__).resolve().parents[1] / "schemas/handouter-input-v1.schema.json").read_text())
+        schema = json.loads((Path(__file__).resolve().parents[1] / "schemas/coursecompiler-input-v1.schema.json").read_text())
         self.assertEqual(schema["properties"]["lecture"]["properties"]["lecture_date"]["type"], ["string", "null"])
 
     def test_finished_unencrypted_hls_lands_transport_stream(self):

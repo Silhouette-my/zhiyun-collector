@@ -2,7 +2,7 @@
 // @name         浙大智云课堂全自动讲义资产打包导出器 (ZJU Zhiyun Lecture Exporter)
 // @namespace    https://github.com/michaeltan/zju-zhiyun-exporter
 // @version      1.5.0
-// @description  导出智云课堂 PPT、已知切换时间与私有媒体来源为资产 ZIP，交给 Course Compiler 导入；讲义生成由后续 Agent 任务完成。
+// @description  导出智云课堂 PPT、已知切换时间与私有媒体来源为资产 ZIP，交给 CourseCompiler 导入；讲义生成由后续 Agent 任务完成。
 // @author       Antigravity
 // @match        *://interactivemeta.cmc.zju.edu.cn/*
 // @match        *://classroom.zju.edu.cn/*
@@ -790,7 +790,7 @@
                 </div>
             </div>
             <div style="margin-top: 10px; font-size: 11px; color: #64748b; line-height: 1.4;">
-                导出包保留可验证的 PPT 时间证据；未知单位不会猜测为秒/毫秒。配合 Course Compiler 本地整理后交给你的 Agent。
+                导出包保留可验证的 PPT 时间证据；未知单位不会猜测为秒/毫秒。配合 CourseCompiler 本地整理后交给你的 Agent。
             </div>
         `;
 
@@ -974,7 +974,7 @@
                 };
                 zip.file('course_info.json', JSON.stringify(courseInfo, null, 2));
 
-                // 签名媒体 URL 与具体回放页只放 private/，Handouter 的 Agent
+                // 签名媒体 URL 与具体回放页只放 private/，CourseCompiler 的 Agent
                 // 交接流程不会导入该目录。资产包本身仍应按私有文件保存。
                 const privateSource = {
                     videoUrl: mediaUrl,

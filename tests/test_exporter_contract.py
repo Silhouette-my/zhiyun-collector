@@ -9,7 +9,7 @@ import subprocess
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "src/handouter_zhiyun_collector/zhiyun_exporter.user.js"
+SCRIPT = ROOT / "src/coursecompiler_zhiyun_collector/zhiyun_exporter.user.js"
 
 
 @unittest.skipUnless(shutil.which("node"), "node required")

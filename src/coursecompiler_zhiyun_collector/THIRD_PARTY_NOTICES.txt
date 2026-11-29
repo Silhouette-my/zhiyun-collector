@@ -1,12 +1,14 @@
-Scope of these notices: adapted Zhiyun API requests, response mappings and
-playback authentication in direct.py (Adapter.catalog, Adapter._assets and
-their API handling). Other original repository code remains subject to the
-root LICENSE; these notices do not grant a license to that original code.
+Scope of these notices: adapted Zhiyun and ZJU LMS API requests, response
+mappings and playback authentication in direct.py (Adapter.catalog,
+Adapter.schedule, Adapter._assets and their API handling) and lms.py
+(LmsAdapter course, activity and upload fallback endpoints). Other original
+repository code remains subject to the root LICENSE; these notices do not grant
+a license to that original code.
 
-Zhiyun API adaptation sources (MIT):
+Zhiyun and ZJU LMS API adaptation sources (MIT):
 
 https://github.com/8eoyw/zju-learning-cli/blob/a93c5f6b88f19b6c398cbd63d9ab47391e9c8617/zju.py
-Course search/detail and PPT API structure.
+Course search/detail, daily schedule, PPT API, and courses.zju.edu.cn LMS API structure.
 
 https://github.com/PeiPei233/zju-learning-assistant/blob/20dc24239a945e1aeb5a6c7b8e53f604bbdc0b62/src-tauri/src/zju_assist.rs
 Playback metadata endpoint and platform playback authentication algorithm.

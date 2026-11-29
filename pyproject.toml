@@ -3,24 +3,24 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "handouter-zhiyun-collector"
+name = "coursecompiler-zhiyun-collector"
 dynamic = ["version"]
-description = "Independent authorized Zhiyun collector for Course Compiler"
+description = "Independent authorized Zhiyun collector for CourseCompiler"
 readme = "README.md"
 requires-python = ">=3.11,<4"
 license = "LicenseRef-Proprietary"
-license-files = ["LICENSE", "src/handouter_zhiyun_collector/THIRD_PARTY_NOTICES.txt"]
+license-files = ["LICENSE", "src/coursecompiler_zhiyun_collector/THIRD_PARTY_NOTICES.txt"]
 dependencies = ["certifi==2026.7.22", "pywebview==6.1", "keyring==25.6.0"]
 
 [project.scripts]
-handouter-zhiyun-collector = "handouter_zhiyun_collector.__main__:main"
+coursecompiler-zhiyun-collector = "coursecompiler_zhiyun_collector.__main__:main"
 
 [tool.setuptools.dynamic]
 # The one place the version is written (the frozen plugin reports it too).
-version = {attr = "handouter_zhiyun_collector.__version__"}
+version = {attr = "coursecompiler_zhiyun_collector.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-handouter_zhiyun_collector = ["THIRD_PARTY_NOTICES.txt", "zhiyun_exporter.user.js"]
+coursecompiler_zhiyun_collector = ["THIRD_PARTY_NOTICES.txt", "zhiyun_exporter.user.js"]

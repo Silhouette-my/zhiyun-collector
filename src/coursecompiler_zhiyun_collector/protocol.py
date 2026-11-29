@@ -14,7 +14,7 @@ import time
 from . import __version__
 from .collector import CollectorError, convert, inspect_export
 
-TOOL_ID = "handouter-zhiyun-collector"
+TOOL_ID = "coursecompiler-zhiyun-collector"
 PROTOCOL_VERSION = 1
 # ``progress_bytes`` is a feature flag, not a method: convert/collect accept an
 # optional ``"progress_bytes": true`` and then add byte counts to downloading frames.

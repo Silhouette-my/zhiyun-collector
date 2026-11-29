@@ -1,4 +1,4 @@
-"""Synthetic output assertions, not Course Compiler's complete import validator."""
+"""Synthetic output assertions, not CourseCompiler's complete import validator."""
 import json
 from pathlib import PurePosixPath
 from types import SimpleNamespace
@@ -13,7 +13,7 @@ def inspect(path):
             part = PurePosixPath(name)
             assert not part.is_absolute() and ".." not in part.parts and "\\" not in name
             assert not name.startswith("private/")
-        manifest = json.loads(archive.read("handouter-input.json"))
+        manifest = json.loads(archive.read("coursecompiler-input.json"))
         assert manifest["schema_version"] == 1
         assert set(manifest) <= {"schema_version", "lecture", "media", "slides"}
         assert set(manifest["lecture"]) == {"course_title", "lecture_date"}
@@ -22,7 +22,7 @@ def inspect(path):
         header = archive.read(media)[:12]
         assert header[4:8] == b"ftyp" or header[:1] == b"G"
         images = []
-        expected = {"handouter-input.json", media}
+        expected = {"coursecompiler-input.json", media}
         if "slides" in manifest:
             slides = manifest["slides"]
             assert slides == {"images_dir": "slides/images", "metadata_path": "slides/slides_meta.json"}

@@ -28,11 +28,11 @@ class ReleasePackagingTests(unittest.TestCase):
     def native(self, platform="windows-x64", version="1.2.3", exe=b"MZ synthetic"):
         native = self.root / f"native-{platform}"
         native.mkdir()
-        name = "handouter-zhiyun-collector" + (".exe" if platform.startswith("windows") else "")
+        name = "coursecompiler-zhiyun-collector" + (".exe" if platform.startswith("windows") else "")
         (native / name).write_bytes(exe)
         for extra in ("zhiyun_exporter.user.js", "LICENSE", "THIRD_PARTY_NOTICES.txt"):
             (native / extra).write_bytes(extra.encode())
-        manifest = {"kind": "independent-collector-plugin", "tool_id": "handouter-zhiyun-collector",
+        manifest = {"kind": "independent-collector-plugin", "tool_id": "coursecompiler-zhiyun-collector",
                     "tool_version": version, "platform": platform, "executable": name, "sha256": sha(exe)}
         data = (json.dumps(manifest, indent=2) + "\n").encode()
         (native / "plugin-manifest.json").write_bytes(data)
@@ -42,7 +42,7 @@ class ReleasePackagingTests(unittest.TestCase):
     def test_package_lists_zip_executable_and_manifest_digests(self):
         native, name, manifest = self.native()
         result = package_release.package(native, self.root / "release", "1.2.3")
-        folder = "handouter-zhiyun-collector-1.2.3-windows-x64"
+        folder = "coursecompiler-zhiyun-collector-1.2.3-windows-x64"
         archive = self.root / "release" / f"{folder}.zip"
         self.assertEqual(result["archive"], archive.name)
         self.assertEqual(result["executable_sha256"], sha(b"MZ synthetic"))
@@ -62,9 +62,9 @@ class ReleasePackagingTests(unittest.TestCase):
 
     def test_macos_build_has_no_exe_suffix(self):
         native, name, _ = self.native(platform="macos-arm64")
-        self.assertEqual(name, "handouter-zhiyun-collector")
+        self.assertEqual(name, "coursecompiler-zhiyun-collector")
         result = package_release.package(native, self.root / "release", "1.2.3")
-        self.assertEqual(result["archive"], "handouter-zhiyun-collector-1.2.3-macos-arm64.zip")
+        self.assertEqual(result["archive"], "coursecompiler-zhiyun-collector-1.2.3-macos-arm64.zip")
 
     def test_refuses_mismatched_version_digest_or_extra_files(self):
         native, name, _ = self.native()

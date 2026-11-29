@@ -37,7 +37,7 @@ PACKAGE_DATE_TIME = (1980, 1, 1, 0, 0, 0)
 # Staging directories live beside the output so a killed run never leaves a
 # private copy elsewhere. A later run in the same directory removes leftovers
 # that have not been touched for this long (an active download keeps writing).
-STAGING_PREFIX = ".handouter-collector-"
+STAGING_PREFIX = ".coursecompiler-collector-"
 STAGING_FILES = {"lecture.mp4", "lecture.ts", "standard.zip"}
 STALE_STAGING_SECONDS = 24 * 3600
 _WINDOWS = sys.platform == "win32"
@@ -297,7 +297,7 @@ def _media_request(url: str, allowed_host: str, development_loopback: bool):
         (pinned_ip, port), timeout, source_address)
     target = urllib.parse.urlunsplit(("", "", parts.path or "/", parts.query, ""))
     try:
-        connection.request("GET", target, headers={"Accept-Encoding": "identity", "User-Agent": "Handouter-collector/1"})
+        connection.request("GET", target, headers={"Accept-Encoding": "identity", "User-Agent": "CourseCompiler-collector/1"})
         response = connection.getresponse()
         if response.status != 200:
             response.close()
@@ -530,7 +530,7 @@ def _convert_stream(source_stream, target: Path, *, allowed_media_host: str,
             return info
 
         with zipfile.ZipFile(staged_zip, "x", compression=zipfile.ZIP_STORED) as output:
-            output.writestr(member("handouter-input.json"), json.dumps(manifest, ensure_ascii=False))
+            output.writestr(member("coursecompiler-input.json"), json.dumps(manifest, ensure_ascii=False))
             output.write(media, media_name)
             if images:
                 output.writestr(member("slides/slides_meta.json"), json.dumps(events, ensure_ascii=False))

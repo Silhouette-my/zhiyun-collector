@@ -5,7 +5,7 @@ Used by the tag-triggered release workflow. The input is the directory written b
 ``build_collector_plugin.py``; it is checked (manifest platform, version and the
 executable digest) before anything is packaged. Output, in a new directory:
 
-    handouter-zhiyun-collector-<version>-<platform>.zip
+    coursecompiler-zhiyun-collector-<version>-<platform>.zip
     SHA256SUMS-<platform>.txt
 
 The checksum file uses ``sha256sum`` format and lists the ZIP itself and every
@@ -20,7 +20,7 @@ from pathlib import Path
 import re
 import zipfile
 
-TOOL_ID = 'handouter-zhiyun-collector'
+TOOL_ID = 'coursecompiler-zhiyun-collector'
 EXPECTED_FILES = {'plugin-manifest.json', 'plugin-manifest.sha256', 'zhiyun_exporter.user.js',
                   'LICENSE', 'THIRD_PARTY_NOTICES.txt'}
 PLATFORMS = {'windows-x64', 'macos-arm64', 'macos-x64'}

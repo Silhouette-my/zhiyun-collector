@@ -15,7 +15,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from handouter_zhiyun_collector import __main__ as cli, collector, direct, protocol
+from coursecompiler_zhiyun_collector import __main__ as cli, collector, direct, protocol
 from package_assertions import inspect
 
 SECRET = "PRIVATE_SYNTHETIC"
@@ -509,13 +509,13 @@ class CliEncodingTests(unittest.TestCase):
         stream = io.TextIOWrapper(raw, encoding="gbk", newline="\n")
         value = {"course_title": "合成课程 \U0001f4da", "output": "E:\\课程\\x.zip"}
         with contextlib.redirect_stdout(stream):
-            cli._print_json(value)
+            cli._emit_json(value)
         stream.flush()
         self.assertEqual(json.loads(raw.getvalue().decode("gbk")), value)
         raw = io.BytesIO()
         stream = io.TextIOWrapper(raw, encoding="gbk", newline="\n")
         with contextlib.redirect_stdout(stream):
-            cli._print_json({"course_title": "普通物理学Ⅱ（H）"})
+            cli._emit_json({"course_title": "普通物理学Ⅱ（H）"})
         stream.flush()
         # Encodable text keeps readable characters.
         self.assertIn("普通物理学".encode("gbk"), raw.getvalue())

@@ -1,5 +1,5 @@
 name: Release
-# Pushing a version tag (v + handouter_zhiyun_collector.__version__, e.g. v0.3.0) builds the native
+# Pushing a version tag (v + coursecompiler_zhiyun_collector.__version__, e.g. v0.3.0) builds the native
 # plugin on Windows and macOS and publishes a GitHub Release with SHA256SUMS.
 # Only the final job can write to the repository.
 on:
@@ -31,7 +31,7 @@ jobs:
       - name: Check tag matches package version
         shell: bash
         run: |
-          version=$(python -c "import sys; sys.path.insert(0, 'src'); import handouter_zhiyun_collector as p; print(p.__version__)")
+          version=$(python -c "import sys; sys.path.insert(0, 'src'); import coursecompiler_zhiyun_collector as p; print(p.__version__)")
           if [ "$GITHUB_REF_NAME" != "v$version" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match package version $version"
             exit 1
@@ -42,7 +42,7 @@ jobs:
         run: |
           python -m pip install certifi==2026.7.22
           python -m unittest discover -s tests -v
-          node --check src/handouter_zhiyun_collector/zhiyun_exporter.user.js
+          node --check src/coursecompiler_zhiyun_collector/zhiyun_exporter.user.js
         env:
           PYTHONPATH: src
       - name: Build native plugin
@@ -83,7 +83,7 @@ jobs:
             echo "可执行文件与清单摘要（collector-configure 的 --sha256 用对应平台 exe 那一行）："
             echo
             echo '```text'
-            grep -E '/(handouter-zhiyun-collector(\.exe)?|plugin-manifest\.json)$' SHA256SUMS
+            grep -E '/(coursecompiler-zhiyun-collector(\.exe)?|plugin-manifest\.json)$' SHA256SUMS
             echo '```'
           } > "$RUNNER_TEMP/notes.md"
           find . -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +

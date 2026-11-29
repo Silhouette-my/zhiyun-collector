@@ -8,8 +8,8 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from handouter_zhiyun_collector.__main__ import main
-from handouter_zhiyun_collector.collector import inspect_export
+from coursecompiler_zhiyun_collector.__main__ import main
+from coursecompiler_zhiyun_collector.collector import inspect_export
 
 
 class CliHelpersTests(unittest.TestCase):
@@ -41,7 +41,7 @@ class CliHelpersTests(unittest.TestCase):
                 archive.writestr("course_info.json", json.dumps({"courseName": "Synthetic course"}))
                 archive.writestr("slides_meta.json", "[]")
             output = io.StringIO()
-            with patch("handouter_zhiyun_collector.collector._media_request", side_effect=AssertionError("unexpected download")), contextlib.redirect_stdout(output):
+            with patch("coursecompiler_zhiyun_collector.collector._media_request", side_effect=AssertionError("unexpected download")), contextlib.redirect_stdout(output):
                 self.assertEqual(main(["inspect", "--browser-export", str(source)]), 0)
             value = json.loads(output.getvalue())
             self.assertEqual(value["media_hosts"], ["media.example.test"])

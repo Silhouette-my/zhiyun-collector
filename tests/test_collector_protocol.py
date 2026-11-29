@@ -14,7 +14,7 @@ from unittest.mock import patch
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import zipfile
 
-from handouter_zhiyun_collector import __version__, collector, protocol
+from coursecompiler_zhiyun_collector import __version__, collector, protocol
 from package_assertions import inspect
 
 
@@ -64,7 +64,7 @@ class CollectorProtocolTests(unittest.TestCase):
     def test_identity_has_stable_tool_identity(self):
         code, frames, _ = self.invoke({"protocol_version": 1, "method": "identity", "params": {}})
         self.assertEqual(code, 0)
-        self.assertEqual(frames, [{"type": "identity", "tool_id": "handouter-zhiyun-collector",
+        self.assertEqual(frames, [{"type": "identity", "tool_id": "coursecompiler-zhiyun-collector",
                                    "protocol_version": 1, "tool_version": __version__,
                                    "capabilities": ["inspect", "convert", "progress_bytes"]}])
 
@@ -100,7 +100,7 @@ class CollectorProtocolTests(unittest.TestCase):
             code, frames, wire = self.invoke(request)
         self.assertEqual(code, 0)
         with zipfile.ZipFile(target) as archive:
-            manifest = json.loads(archive.read("handouter-input.json"))
+            manifest = json.loads(archive.read("coursecompiler-input.json"))
         self.assertEqual(manifest["lecture"]["course_title"], "智云课程")
         self.assertNotIn("LEAK", target.read_bytes().decode("utf-8", errors="ignore"))
 
